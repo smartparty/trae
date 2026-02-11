@@ -2,16 +2,26 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>弹珠游戏</title>
+    <title>游戏集合</title>
     <style>
         body {
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             height: 100vh;
             margin: 0;
             font-size: 2em;
             font-family: Arial, sans-serif;
+            gap: 20px;
+        }
+        h1 {
+            font-size: 1.5em;
+            color: #333;
+        }
+        .game-links {
+            display: flex;
+            gap: 20px;
         }
         a {
             text-decoration: none;
@@ -28,6 +38,10 @@
     </style>
 </head>
 <body>
-    <a href="danzhu/index.html">弹珠游戏</a>
+    <h1>游戏集合</h1>
+    <div class="game-links">
+        <a href="danzhu/index.html">弹珠游戏</a>
+        <a href="wuziqi/index.html">五子棋游戏</a>
+    </div>
 </body>
 </html>
