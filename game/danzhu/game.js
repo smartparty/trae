@@ -40,6 +40,11 @@ class Game {
         this.transformTimer = 0;
         this.gameOver = false;
         this.gameResult = '';
+        this.hasMissile = false;
+        this.missileTimer = 0;
+        this.missiles = [];
+        this.missilePowerupTimer = 0;
+        this.missileLevel = 0;
         
         this.mouseX = this.canvas.width / 2;
         
@@ -111,8 +116,10 @@ class Game {
             this.updateBalls();
             this.updatePowerups();
             this.updateBullets();
+            this.updateMissiles();
             if (this.hasBoss) {
                 this.updateBoss();
+                this.updateMissilePowerupTimer();
             }
             if (this.isTransforming) {
                 this.updateTransformation();
@@ -245,6 +252,7 @@ class Game {
         this.bullets = [];
         this.bricks = [];
         this.powerups = [];
+        this.missiles = [];
         this.score = 0;
         this.ballCount = 1;
         this.canShoot = false;
@@ -259,6 +267,10 @@ class Game {
         this.transformTimer = 0;
         this.gameOver = false;
         this.gameResult = '';
+        this.hasMissile = false;
+        this.missileTimer = 0;
+        this.missilePowerupTimer = 0;
+        this.missileLevel = 0;
         
         this.paddle.width = 100;
         this.paddle.height = 10;
@@ -268,6 +280,83 @@ class Game {
         
         this.initBalls();
         this.initBricks();
+    }
+    
+    updateMissiles() {
+        this.missileTimer++;
+        
+        const fireInterval = Math.max(10, 60 / (this.missileLevel + 1));
+        if (this.hasMissile && this.hasBoss && this.missileTimer % Math.floor(fireInterval) === 0) {
+            this.shootMissile();
+        }
+        
+        for (let i = 0; i < this.missiles.length; i++) {
+            const missile = this.missiles[i];
+            
+            const dx = this.boss.x + this.boss.width / 2 - missile.x;
+            const dy = this.boss.y + this.boss.height / 2 - missile.y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (distance > 0) {
+                missile.dx = (dx / distance) * missile.speed;
+                missile.dy = (dy / distance) * missile.speed;
+            }
+            
+            missile.x += missile.dx;
+            missile.y += missile.dy;
+            
+            if (missile.x < 0 || missile.x > this.canvas.width || missile.y < 0 || missile.y > this.canvas.height) {
+                this.missiles.splice(i, 1);
+                i--;
+            } else {
+                this.checkMissileBossCollision(missile, i);
+            }
+        }
+    }
+    
+    shootMissile() {
+        const missile = {
+            x: this.paddle.x + this.paddle.width / 2,
+            y: this.paddle.y,
+            dx: 0,
+            dy: -5,
+            speed: 5,
+            trail: []
+        };
+        this.missiles.push(missile);
+    }
+    
+    checkMissileBossCollision(missile, missileIndex) {
+        if (
+            missile.x > this.boss.x &&
+            missile.x < this.boss.x + this.boss.width &&
+            missile.y > this.boss.y &&
+            missile.y < this.boss.y + this.boss.height
+        ) {
+            this.missiles.splice(missileIndex, 1);
+            this.boss.health -= 10;
+            
+            if (this.boss.health <= 0) {
+                this.bossDefeated();
+            }
+        }
+    }
+    
+    updateMissilePowerupTimer() {
+        this.missilePowerupTimer++;
+        if (this.missilePowerupTimer >= 600) {
+            this.createMissilePowerup(this.boss.x + this.boss.width / 2, this.boss.y + this.boss.height / 2);
+            this.missilePowerupTimer = 0;
+        }
+    }
+    
+    createMissilePowerup(x, y) {
+        const powerup = {
+            x: x,
+            y: y,
+            type: 'missile'
+        };
+        this.powerups.push(powerup);
     }
     
     updatePaddle() {
@@ -585,6 +674,9 @@ class Game {
                     this.paddle.width = maxPaddleWidth;
                 }
             }
+        } else if (powerup.type === 'missile') {
+            this.hasMissile = true;
+            this.missileLevel++;
         }
     }
     
@@ -600,9 +692,40 @@ class Game {
         }
         this.drawPowerups();
         this.drawBullets();
+        this.drawMissiles();
         
         if (this.gameOver) {
             this.drawGameOver();
+        }
+    }
+    
+    drawMissiles() {
+        for (const missile of this.missiles) {
+            missile.trail.push({x: missile.x, y: missile.y, alpha: 1});
+            
+            if (missile.trail.length > 10) {
+                missile.trail.shift();
+            }
+            
+            for (let i = 0; i < missile.trail.length; i++) {
+                const trail = missile.trail[i];
+                trail.alpha -= 0.1;
+                
+                this.ctx.beginPath();
+                this.ctx.arc(trail.x, trail.y, 2, 0, Math.PI * 2);
+                this.ctx.fillStyle = `rgba(255, 165, 0, ${trail.alpha})`;
+                this.ctx.fill();
+                this.ctx.closePath();
+            }
+            
+            this.ctx.beginPath();
+            this.ctx.arc(missile.x, missile.y, 4, 0, Math.PI * 2);
+            this.ctx.fillStyle = '#ff6b6b';
+            this.ctx.fill();
+            this.ctx.strokeStyle = '#ffeb3b';
+            this.ctx.lineWidth = 2;
+            this.ctx.stroke();
+            this.ctx.closePath();
         }
     }
     
@@ -752,6 +875,15 @@ class Game {
                 this.ctx.fillStyle = '#45b7d1';
                 this.ctx.fill();
                 this.ctx.strokeStyle = '#2980b9';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                this.ctx.closePath();
+            } else if (powerup.type === 'missile') {
+                this.ctx.beginPath();
+                this.ctx.arc(powerup.x, powerup.y, 10, 0, Math.PI * 2);
+                this.ctx.fillStyle = '#ff9800';
+                this.ctx.fill();
+                this.ctx.strokeStyle = '#f57c00';
                 this.ctx.lineWidth = 2;
                 this.ctx.stroke();
                 this.ctx.closePath();
