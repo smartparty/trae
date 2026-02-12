@@ -45,6 +45,7 @@ class Game {
         this.missiles = [];
         this.missilePowerupTimer = 0;
         this.missileLevel = 0;
+        this.explosions = [];
         
         this.mouseX = this.canvas.width / 2;
         
@@ -117,6 +118,7 @@ class Game {
             this.updatePowerups();
             this.updateBullets();
             this.updateMissiles();
+            this.updateExplosions();
             if (this.hasBoss) {
                 this.updateBoss();
                 this.updateMissilePowerupTimer();
@@ -128,6 +130,19 @@ class Game {
             this.checkLevelComplete();
             this.updateBrickTimer();
             this.updateBrickMoveTimer();
+        }
+    }
+    
+    updateExplosions() {
+        for (let i = 0; i < this.explosions.length; i++) {
+            const explosion = this.explosions[i];
+            explosion.radius += 2;
+            explosion.alpha -= 0.05;
+            
+            if (explosion.radius > explosion.maxRadius || explosion.alpha <= 0) {
+                this.explosions.splice(i, 1);
+                i--;
+            }
         }
     }
     
@@ -271,6 +286,7 @@ class Game {
         this.missileTimer = 0;
         this.missilePowerupTimer = 0;
         this.missileLevel = 0;
+        this.explosions = [];
         
         this.paddle.width = 100;
         this.paddle.height = 10;
@@ -621,7 +637,9 @@ class Game {
         const paddleAtMax = this.paddle.width >= maxPaddleWidth;
         
         let type;
-        if (shootAtMax && paddleAtMax) {
+        if (Math.random() < 0.02) {
+            type = 'bomb';
+        } else if (shootAtMax && paddleAtMax) {
             type = 'multiply';
         } else {
             const availableTypes = ['multiply'];
@@ -677,7 +695,32 @@ class Game {
         } else if (powerup.type === 'missile') {
             this.hasMissile = true;
             this.missileLevel++;
+        } else if (powerup.type === 'bomb') {
+            this.explodeAllBricks();
         }
+    }
+    
+    explodeAllBricks() {
+        for (const brick of this.bricks) {
+            if (brick.status === 1) {
+                brick.status = 0;
+                this.score += 10;
+                this.createExplosion(brick.x + brick.width / 2, brick.y + brick.height / 2);
+            }
+        }
+        document.getElementById('score').textContent = this.score;
+    }
+    
+    createExplosion(x, y) {
+        const explosion = {
+            x: x,
+            y: y,
+            radius: 5,
+            maxRadius: 30,
+            alpha: 1,
+            color: '#ff6b6b'
+        };
+        this.explosions.push(explosion);
     }
     
     draw() {
@@ -693,9 +736,23 @@ class Game {
         this.drawPowerups();
         this.drawBullets();
         this.drawMissiles();
+        this.drawExplosions();
         
         if (this.gameOver) {
             this.drawGameOver();
+        }
+    }
+    
+    drawExplosions() {
+        for (const explosion of this.explosions) {
+            this.ctx.beginPath();
+            this.ctx.arc(explosion.x, explosion.y, explosion.radius, 0, Math.PI * 2);
+            this.ctx.fillStyle = `rgba(255, 107, 107, ${explosion.alpha})`;
+            this.ctx.fill();
+            this.ctx.strokeStyle = `rgba(255, 160, 122, ${explosion.alpha})`;
+            this.ctx.lineWidth = 2;
+            this.ctx.stroke();
+            this.ctx.closePath();
         }
     }
     
@@ -884,6 +941,15 @@ class Game {
                 this.ctx.fillStyle = '#ff9800';
                 this.ctx.fill();
                 this.ctx.strokeStyle = '#f57c00';
+                this.ctx.lineWidth = 2;
+                this.ctx.stroke();
+                this.ctx.closePath();
+            } else if (powerup.type === 'bomb') {
+                this.ctx.beginPath();
+                this.ctx.arc(powerup.x, powerup.y, 10, 0, Math.PI * 2);
+                this.ctx.fillStyle = '#9c27b0';
+                this.ctx.fill();
+                this.ctx.strokeStyle = '#673ab7';
                 this.ctx.lineWidth = 2;
                 this.ctx.stroke();
                 this.ctx.closePath();
