@@ -352,6 +352,10 @@ class Game {
             this.missiles.splice(missileIndex, 1);
             this.boss.health -= 10;
             
+            if (Math.random() < 0.1) {
+                this.createYellowPowerup(this.boss.x + this.boss.width / 2, this.boss.y + this.boss.height / 2);
+            }
+            
             if (this.boss.health <= 0) {
                 this.bossDefeated();
             }
