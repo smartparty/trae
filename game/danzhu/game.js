@@ -101,7 +101,7 @@ class Game {
     setupEventListeners() {
         window.addEventListener('resize', () => this.resizeCanvas());
         window.addEventListener('mousemove', (e) => {
-            this.mouseX = e.clientX;
+            this.mouseX = Math.max(0, Math.min(e.clientX, this.canvas.width));
         });
         window.addEventListener('keydown', (e) => {
             if (e.code === 'Space' && this.gameOver) {
@@ -703,26 +703,26 @@ class Game {
         for (const missile of this.missiles) {
             missile.trail.push({x: missile.x, y: missile.y, alpha: 1});
             
-            if (missile.trail.length > 10) {
+            if (missile.trail.length > 15) {
                 missile.trail.shift();
             }
             
             for (let i = 0; i < missile.trail.length; i++) {
                 const trail = missile.trail[i];
-                trail.alpha -= 0.1;
+                trail.alpha -= 0.08;
                 
                 this.ctx.beginPath();
-                this.ctx.arc(trail.x, trail.y, 2, 0, Math.PI * 2);
-                this.ctx.fillStyle = `rgba(255, 165, 0, ${trail.alpha})`;
+                this.ctx.arc(trail.x, trail.y, 3, 0, Math.PI * 2);
+                this.ctx.fillStyle = `rgba(0, 191, 255, ${trail.alpha})`;
                 this.ctx.fill();
                 this.ctx.closePath();
             }
             
             this.ctx.beginPath();
-            this.ctx.arc(missile.x, missile.y, 4, 0, Math.PI * 2);
-            this.ctx.fillStyle = '#ff6b6b';
+            this.ctx.arc(missile.x, missile.y, 6, 0, Math.PI * 2);
+            this.ctx.fillStyle = '#00bfff';
             this.ctx.fill();
-            this.ctx.strokeStyle = '#ffeb3b';
+            this.ctx.strokeStyle = '#87ceeb';
             this.ctx.lineWidth = 2;
             this.ctx.stroke();
             this.ctx.closePath();
